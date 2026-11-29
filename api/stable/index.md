@@ -57,6 +57,7 @@ For more information on the stable ABI, see the
 - [Library Registration Macros](registration.html)
 - [Stable Operators](operators.html)
 - [Utilities](utilities.html)
+- [Python Object Interop](python-interop.html)
 
 ## See Also
 
