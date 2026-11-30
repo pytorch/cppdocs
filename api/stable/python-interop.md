@@ -464,3 +464,45 @@ A new owning reference to Python str, passed as void*. The caller releases or tr
 Pre:
 
 The caller holds the GIL and libtorch_python is loaded at runtime.
+
+## Generators
+
+Minimum target and runtime: PyTorch 2.16.
+
+inline [Generator](utilities.html#_CPPv4N5torch6stable9GeneratorE) torch::stable::generator_from_pyobject(void *py_obj)
+
+Convert a Python torch.Generator (or subclass) to an owning stable [Generator](utilities.html#PyTorchclasstorch_1_1stable_1_1_generator).
+
+Minimum compatible version: PyTorch 2.16. Build time minimum version: PyTorch 2.16.
+
+Parameters:
+
+**py_obj** - Borrowed, non-null PyObject* passed as void*. The caller keeps it alive for the call.
+
+Returns:
+
+An owning [Generator](utilities.html#PyTorchclasstorch_1_1stable_1_1_generator) that shares the input's RNG state and keeps its Python wrapper alive; the RNG state is not cloned.
+
+Pre:
+
+The caller holds the GIL and libtorch_python is loaded at runtime.
+
+inline void *torch::stable::generator_to_pyobject(const [Generator](utilities.html#_CPPv4N5torch6stable9GeneratorE) &generator)
+
+Convert a defined stable [Generator](utilities.html#PyTorchclasstorch_1_1stable_1_1_generator) to a new-reference Python torch.Generator.
+
+The result shares the RNG state and reuses the GeneratorImpl's existing Python wrapper, including its subclass, when one exists.
+
+Minimum compatible version: PyTorch 2.16. Build time minimum version: PyTorch 2.16.
+
+Parameters:
+
+**generator** - Borrowed for the call. Its underlying handle must be non-null and represent a defined [Generator](utilities.html#PyTorchclasstorch_1_1stable_1_1_generator); it remains usable after conversion.
+
+Returns:
+
+A new owning Python reference, passed as void*. The caller releases or transfers it through the appropriate Python reference API.
+
+Pre:
+
+The caller holds the GIL and libtorch_python is loaded at runtime.
