@@ -3,6 +3,31 @@
 The stable API provides various utility functions and types for working with
 tensors and CUDA operations.
 
+## Dispatcher
+
+Include `torch/csrc/stable/dispatcher.h` to call the dispatcher directly (available
+in PyTorch 2.16+ headers). `torch/csrc/stable/ops.h` also includes this header.
+
+inline AOTITorchError torch::stable::call_dispatcher(const char *op_name, const char *overload_name, StableIValue *stack)
+
+Calls a PyTorch dispatcher overload with a stack of StableIValues.
+
+The caller boxes arguments in schema order and provides space for the larger of the number of arguments and returns. The call replaces the stack with boxed returns: ret0 at index 0, ret1 at index 1, and so on. Owning arguments transfer to libtorch, so do not unbox, reuse, or free input values. On failure, partially consumed inputs may leak. The caller owns returned values and must unbox them.
+
+TORCH_TARGET_VERSION (or the build version when no target is defined) selects the C dispatcher API: targets >=2.16 call torch_call_dispatcher_v2; targets 2.10-2.15 call torch_call_dispatcher (v1); target 2.9 calls aoti_torch_call_dispatcher. V2 receives build and effective target metadata; v1 receives only build; the AOTI entrypoint receives neither.
+
+Minimum compatible version: PyTorch 2.9. Build time minimum version: PyTorch 2.16.
+
+Parameters:
+
+- **op_name** - Qualified operator name, e.g. "aten::add".
+- **overload_name** - Overload name, e.g. "Tensor", or "" for the default.
+- **stack** - Boxed arguments on input; boxed returns on success.
+
+Returns:
+
+AOTITorchError; check it with STABLE_TORCH_ERROR_CODE_CHECK.
+
 ## DeviceGuard Class
 
 class DeviceGuard
