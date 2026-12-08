@@ -15080,6 +15080,7 @@ For more information on the stable ABI, see the
 - `torch/csrc/stable/tensor.h` - Stable tensor structures
 - `torch/csrc/stable/device.h` - Stable device structures
 - `torch/csrc/stable/generator.h` - Stable random number generator handles
+- `torch/csrc/stable/symint.h` - Stable symbolic integers
 - `torch/csrc/stable/inference_mode.h` - Thread-local inference mode guard
 - `torch/csrc/stable/accelerator.h` - Accelerator support
 - `torch/csrc/stable/cpu.h` - Typed CPU capability queries
@@ -17479,6 +17480,31 @@ Minimum compatible version: PyTorch 2.9.
 The stable API provides various utility functions and types for working with
 tensors and CUDA operations.
 
+## Dispatcher
+
+Include `torch/csrc/stable/dispatcher.h` to call the dispatcher directly (available
+in PyTorch 2.16+ headers). `torch/csrc/stable/ops.h` also includes this header.
+
+inline AOTITorchError torch::stable::call_dispatcher(const char *op_name, const char *overload_name, StableIValue *stack)
+
+Calls a PyTorch dispatcher overload with a stack of StableIValues.
+
+The caller boxes arguments in schema order and provides space for the larger of the number of arguments and returns. The call replaces the stack with boxed returns: ret0 at index 0, ret1 at index 1, and so on. Owning arguments transfer to libtorch, so do not unbox, reuse, or free input values. On failure, partially consumed inputs may leak. The caller owns returned values and must unbox them.
+
+TORCH_TARGET_VERSION (or the build version when no target is defined) selects the C dispatcher API: targets >=2.16 call torch_call_dispatcher_v2; targets 2.10-2.15 call torch_call_dispatcher (v1); target 2.9 calls aoti_torch_call_dispatcher. V2 receives build and effective target metadata; v1 receives only build; the AOTI entrypoint receives neither.
+
+Minimum compatible version: PyTorch 2.9. Build time minimum version: PyTorch 2.16.
+
+Parameters:
+
+- **op_name** - Qualified operator name, e.g. "aten::add".
+- **overload_name** - Overload name, e.g. "Tensor", or "" for the default.
+- **stack** - Boxed arguments on input; boxed returns on success.
+
+Returns:
+
+AOTITorchError; check it with STABLE_TORCH_ERROR_CODE_CHECK.
+
 ## DeviceGuard Class
 
 class DeviceGuard
@@ -17576,6 +17602,82 @@ Minimum compatible version: PyTorch 2.13.
 Returns:
 
 The [Device](operators.html#PyTorchclasstorch_1_1stable_1_1_device) on which the generator resides.
+
+## SymInt Class
+
+class SymInt
+
+Opaque owning transport for numeric or symbolic integers through the dispatcher.
+
+Stores an inline integer or one owned heap reference; node encoding is private to libtorch.
+
+Minimum compatible version: PyTorch 2.16. Build time minimum version: PyTorch 2.16.
+
+Use maybe_as_int() to retrieve a concrete value without adding a guard. Use guard_int(**FILE**, **LINE**) to explicitly materialize a symbolic value. raw_word() returns raw encoded bits borrowing the owned reference, not an integer value. release() transfers ownership of the encoded word to the caller.
+
+Box with from(sym), not from(sym.raw_word()): boxing borrowed bits as an integer does not acquire a reference. SymInt(other.raw_word()) also interprets the word as a numeric input, not as an existing node. Copy other to share ownership, or use reclaim() only for a word whose reference has been transferred to you.
+
+Public Functions
+
+SymInt() = default
+
+Constructs inline zero, with no reference to own.
+
+inline SymInt(int64_t value)
+
+Treats value as a numeric integer, not an encoded pointer word.
+
+Owns a new constant node below -2^62; otherwise stores the value inline.
+
+inline SymInt(const SymInt &other)
+
+Shares other's node, acquiring another reference if heap allocated.
+
+inline SymInt(SymInt &&other) noexcept
+
+Transfers ownership without incref and leaves other as inline zero.
+
+inline SymInt &operator=(const SymInt &other)
+
+Copies other, acquiring its reference and releasing the previous one.
+
+inline SymInt &operator=(SymInt &&other) noexcept
+
+Transfers ownership from other, releasing any displaced reference.
+
+inline ~SymInt()
+
+Releases the owned reference, if any.
+
+inline std::optional<int64_t> maybe_as_int() const
+
+Returns the integer if known without adding a guard, or std::nullopt otherwise.
+
+A runtime hint alone does not make a symbolic value concrete.
+
+inline int64_t guard_int(const char *file, int64_t line) const
+
+Returns the concrete value, guarding a symbolic value if possible and throwing otherwise.
+
+Pass `__FILE__` and `__LINE__` for guard diagnostics.
+
+inline int64_t raw_word() const
+
+Borrows the word; copying it does not acquire another reference.
+
+inline int64_t release()
+
+Returns the encoded word and resets this value to zero.
+
+If the word owns a heap reference, adopt it with reclaim() or release it with torch_decref_symint(); discarding the word leaks that reference.
+
+Public Static Functions
+
+static inline SymInt reclaim(int64_t word)
+
+Adopts word without incref; the caller gives up its reference.
+
+Use the copy constructor to share another SymInt's reference.
 
 ## InferenceMode Class
 
