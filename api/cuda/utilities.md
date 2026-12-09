@@ -248,7 +248,7 @@ Get a new stream from the CUDA stream pool.
 
 You can think of this as "creating" a new stream, but no such creation actually happens; instead, streams are preallocated from the pool and returned in a round-robin fashion.
 
-You can request a stream from the high priority pool by setting isHighPriority to true, or a stream for a specific device by setting device (defaulting to the current CUDA stream.)
+Set isHighPriority to true to select the highest-priority pool. Otherwise, the default-priority pool (priority 0) is used. You can request a stream for a specific device by setting device (defaulting to the current CUDA device).
 
 [CUDAStream](streams.html#_CPPv4N3c104cuda10CUDAStreamE) c10::cuda::getStreamFromExternal(cudaStream_t ext_stream, DeviceIndex device_index)
 
