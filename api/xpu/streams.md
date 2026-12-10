@@ -139,4 +139,4 @@ You can request a stream from the highest priority pool by setting isHighPriorit
 
 void c10::xpu::syncStreamsOnDevice(DeviceIndex device = -1)
 
-Block all created SYCL queues in the stream pools on the device, and wait for their synchronizations.
+Block all reserved SYCL queues in the stream pools on the device, and wait for their synchronizations.
