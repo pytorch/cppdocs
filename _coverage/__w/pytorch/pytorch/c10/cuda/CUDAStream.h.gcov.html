@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Date:</td>
-            <td class="headerValue">2026-12-17 00:35:23</td>
+            <td class="headerValue">2026-12-17 23:42:28</td>
             <td></td>
           </tr>
           <tr>
@@ -175,188 +175,195 @@
 <a name="109"><span class="lineNum">     109 </span><span class="lineNoCov">          0 :   void synchronize() const;</span></a>
 <a name="110"><span class="lineNum">     110 </span>            : </a>
 <a name="111"><span class="lineNum">     111 </span><span class="lineNoCov">          0 :   bool is_capturing() const {</span></a>
-<a name="112"><span class="lineNum">     112 </span>            :     DeviceGuard guard{stream_.device()};</a>
-<a name="113"><span class="lineNum">     113 </span>            :     cudaStreamCaptureStatus status{cudaStreamCaptureStatusNone};</a>
-<a name="114"><span class="lineNum">     114 </span>            :     C10_CUDA_CHECK(cudaStreamIsCapturing(stream(), &amp;status));</a>
-<a name="115"><span class="lineNum">     115 </span>            :     return status != cudaStreamCaptureStatusNone;</a>
-<a name="116"><span class="lineNum">     116 </span>            :   }</a>
-<a name="117"><span class="lineNum">     117 </span>            : </a>
-<a name="118"><span class="lineNum">     118 </span><span class="lineNoCov">          0 :   int priority() const {</span></a>
-<a name="119"><span class="lineNum">     119 </span>            :     DeviceGuard guard{stream_.device()};</a>
-<a name="120"><span class="lineNum">     120 </span>            :     int priority = 0;</a>
-<a name="121"><span class="lineNum">     121 </span>            :     C10_CUDA_CHECK(cudaStreamGetPriority(stream(), &amp;priority));</a>
-<a name="122"><span class="lineNum">     122 </span>            :     return priority;</a>
-<a name="123"><span class="lineNum">     123 </span>            :   }</a>
-<a name="124"><span class="lineNum">     124 </span>            : </a>
-<a name="125"><span class="lineNum">     125 </span>            :   /// Explicit conversion to cudaStream_t.</a>
-<a name="126"><span class="lineNum">     126 </span><span class="lineCov">          1 :   cudaStream_t stream() const;</span></a>
+<a name="112"><span class="lineNum">     112 </span>            :     if (!hasPrimaryContext(device_index())) {</a>
+<a name="113"><span class="lineNum">     113 </span>            :       return false;</a>
+<a name="114"><span class="lineNum">     114 </span>            :     }</a>
+<a name="115"><span class="lineNum">     115 </span>            :     DeviceGuard guard{stream_.device()};</a>
+<a name="116"><span class="lineNum">     116 </span>            :     cudaStreamCaptureStatus status{cudaStreamCaptureStatusNone};</a>
+<a name="117"><span class="lineNum">     117 </span>            :     C10_CUDA_CHECK(cudaStreamIsCapturing(stream(), &amp;status));</a>
+<a name="118"><span class="lineNum">     118 </span>            :     return status != cudaStreamCaptureStatusNone;</a>
+<a name="119"><span class="lineNum">     119 </span>            :   }</a>
+<a name="120"><span class="lineNum">     120 </span>            : </a>
+<a name="121"><span class="lineNum">     121 </span><span class="lineNoCov">          0 :   int priority() const {</span></a>
+<a name="122"><span class="lineNum">     122 </span>            :     DeviceGuard guard{stream_.device()};</a>
+<a name="123"><span class="lineNum">     123 </span>            :     int priority = 0;</a>
+<a name="124"><span class="lineNum">     124 </span>            :     C10_CUDA_CHECK(cudaStreamGetPriority(stream(), &amp;priority));</a>
+<a name="125"><span class="lineNum">     125 </span>            :     return priority;</a>
+<a name="126"><span class="lineNum">     126 </span>            :   }</a>
 <a name="127"><span class="lineNum">     127 </span>            : </a>
-<a name="128"><span class="lineNum">     128 </span>            :   /// Explicit conversion to Stream.</a>
-<a name="129"><span class="lineNum">     129 </span><span class="lineCov">          1 :   Stream unwrap() const {</span></a>
-<a name="130"><span class="lineNum">     130 </span>            :     return stream_;</a>
-<a name="131"><span class="lineNum">     131 </span>            :   }</a>
-<a name="132"><span class="lineNum">     132 </span>            : </a>
-<a name="133"><span class="lineNum">     133 </span>            :   /// Reversibly pack a CUDAStream into a struct representation.</a>
-<a name="134"><span class="lineNum">     134 </span>            :   /// Previously the stream's data was packed into a single int64_t,</a>
-<a name="135"><span class="lineNum">     135 </span>            :   /// as it was assumed the fields would not require more than</a>
-<a name="136"><span class="lineNum">     136 </span>            :   /// 64 bits of storage in total.</a>
-<a name="137"><span class="lineNum">     137 </span>            :   /// See https://github.com/pytorch/pytorch/issues/75854</a>
-<a name="138"><span class="lineNum">     138 </span>            :   /// for more information regarding newer platforms that may violate</a>
-<a name="139"><span class="lineNum">     139 </span>            :   /// this assumption.</a>
-<a name="140"><span class="lineNum">     140 </span>            :   ///</a>
-<a name="141"><span class="lineNum">     141 </span>            :   /// The CUDAStream can be unpacked using unpack().</a>
-<a name="142"><span class="lineNum">     142 </span>            :   struct c10::StreamData3 pack3() const {</a>
-<a name="143"><span class="lineNum">     143 </span>            :     return stream_.pack3();</a>
-<a name="144"><span class="lineNum">     144 </span>            :   }</a>
-<a name="145"><span class="lineNum">     145 </span>            : </a>
-<a name="146"><span class="lineNum">     146 </span>            :   // Unpack a CUDAStream from the 3 fields generated by pack().</a>
-<a name="147"><span class="lineNum">     147 </span><span class="lineNoCov">          0 :   static CUDAStream unpack3(</span></a>
-<a name="148"><span class="lineNum">     148 </span>            :       StreamId stream_id,</a>
-<a name="149"><span class="lineNum">     149 </span>            :       DeviceIndex device_index,</a>
-<a name="150"><span class="lineNum">     150 </span>            :       DeviceType device_type) {</a>
-<a name="151"><span class="lineNum">     151 </span>            :     return CUDAStream(Stream::unpack3(stream_id, device_index, device_type));</a>
-<a name="152"><span class="lineNum">     152 </span>            :   }</a>
-<a name="153"><span class="lineNum">     153 </span>            : </a>
-<a name="154"><span class="lineNum">     154 </span><span class="lineNoCov">          0 :   static std::tuple&lt;int, int&gt; priority_range() {</span></a>
-<a name="155"><span class="lineNum">     155 </span>            :     // Note: this returns the range of priority **supported by PyTorch**, not</a>
-<a name="156"><span class="lineNum">     156 </span>            :     // the range of priority **supported by CUDA**. The former is a subset of</a>
-<a name="157"><span class="lineNum">     157 </span>            :     // the latter.</a>
-<a name="158"><span class="lineNum">     158 </span>            :     int least_priority = 0, greatest_priority = 0;</a>
-<a name="159"><span class="lineNum">     159 </span>            :     C10_CUDA_CHECK(</a>
-<a name="160"><span class="lineNum">     160 </span>            :         cudaDeviceGetStreamPriorityRange(&amp;least_priority, &amp;greatest_priority));</a>
-<a name="161"><span class="lineNum">     161 </span>            : #ifdef USE_ROCM</a>
-<a name="162"><span class="lineNum">     162 </span>            :     // See Note [HIP stream priorities]</a>
-<a name="163"><span class="lineNum">     163 </span>            :     TORCH_INTERNAL_ASSERT(</a>
-<a name="164"><span class="lineNum">     164 </span>            :         least_priority == 1, &quot;Unexpected HIP stream priority range&quot;);</a>
-<a name="165"><span class="lineNum">     165 </span>            :     least_priority = 0;</a>
-<a name="166"><span class="lineNum">     166 </span>            : #else</a>
-<a name="167"><span class="lineNum">     167 </span>            :     TORCH_INTERNAL_ASSERT(</a>
-<a name="168"><span class="lineNum">     168 </span>            :         least_priority == 0, &quot;Unexpected CUDA stream priority range&quot;);</a>
-<a name="169"><span class="lineNum">     169 </span>            : #endif</a>
+<a name="128"><span class="lineNum">     128 </span>            :   /// Explicit conversion to cudaStream_t.</a>
+<a name="129"><span class="lineNum">     129 </span><span class="lineCov">          1 :   cudaStream_t stream() const;</span></a>
+<a name="130"><span class="lineNum">     130 </span>            : </a>
+<a name="131"><span class="lineNum">     131 </span>            :   /// Explicit conversion to Stream.</a>
+<a name="132"><span class="lineNum">     132 </span><span class="lineCov">          1 :   Stream unwrap() const {</span></a>
+<a name="133"><span class="lineNum">     133 </span>            :     return stream_;</a>
+<a name="134"><span class="lineNum">     134 </span>            :   }</a>
+<a name="135"><span class="lineNum">     135 </span>            : </a>
+<a name="136"><span class="lineNum">     136 </span>            :   /// Reversibly pack a CUDAStream into a struct representation.</a>
+<a name="137"><span class="lineNum">     137 </span>            :   /// Previously the stream's data was packed into a single int64_t,</a>
+<a name="138"><span class="lineNum">     138 </span>            :   /// as it was assumed the fields would not require more than</a>
+<a name="139"><span class="lineNum">     139 </span>            :   /// 64 bits of storage in total.</a>
+<a name="140"><span class="lineNum">     140 </span>            :   /// See https://github.com/pytorch/pytorch/issues/75854</a>
+<a name="141"><span class="lineNum">     141 </span>            :   /// for more information regarding newer platforms that may violate</a>
+<a name="142"><span class="lineNum">     142 </span>            :   /// this assumption.</a>
+<a name="143"><span class="lineNum">     143 </span>            :   ///</a>
+<a name="144"><span class="lineNum">     144 </span>            :   /// The CUDAStream can be unpacked using unpack().</a>
+<a name="145"><span class="lineNum">     145 </span>            :   struct c10::StreamData3 pack3() const {</a>
+<a name="146"><span class="lineNum">     146 </span>            :     return stream_.pack3();</a>
+<a name="147"><span class="lineNum">     147 </span>            :   }</a>
+<a name="148"><span class="lineNum">     148 </span>            : </a>
+<a name="149"><span class="lineNum">     149 </span>            :   // Unpack a CUDAStream from the 3 fields generated by pack().</a>
+<a name="150"><span class="lineNum">     150 </span><span class="lineNoCov">          0 :   static CUDAStream unpack3(</span></a>
+<a name="151"><span class="lineNum">     151 </span>            :       StreamId stream_id,</a>
+<a name="152"><span class="lineNum">     152 </span>            :       DeviceIndex device_index,</a>
+<a name="153"><span class="lineNum">     153 </span>            :       DeviceType device_type) {</a>
+<a name="154"><span class="lineNum">     154 </span>            :     return CUDAStream(Stream::unpack3(stream_id, device_index, device_type));</a>
+<a name="155"><span class="lineNum">     155 </span>            :   }</a>
+<a name="156"><span class="lineNum">     156 </span>            : </a>
+<a name="157"><span class="lineNum">     157 </span><span class="lineNoCov">          0 :   static std::tuple&lt;int, int&gt; priority_range() {</span></a>
+<a name="158"><span class="lineNum">     158 </span>            :     // Note: this returns the range of priority **supported by PyTorch**, not</a>
+<a name="159"><span class="lineNum">     159 </span>            :     // the range of priority **supported by CUDA**. The former is a subset of</a>
+<a name="160"><span class="lineNum">     160 </span>            :     // the latter.</a>
+<a name="161"><span class="lineNum">     161 </span>            :     OptionalDeviceGuard guard;</a>
+<a name="162"><span class="lineNum">     162 </span>            :     if (auto device = getDeviceIndexWithPrimaryContext()) {</a>
+<a name="163"><span class="lineNum">     163 </span>            :       guard.reset_device(Device(DeviceType::CUDA, *device));</a>
+<a name="164"><span class="lineNum">     164 </span>            :     }</a>
+<a name="165"><span class="lineNum">     165 </span>            :     int least_priority = 0, greatest_priority = 0;</a>
+<a name="166"><span class="lineNum">     166 </span>            :     C10_CUDA_CHECK(</a>
+<a name="167"><span class="lineNum">     167 </span>            :         cudaDeviceGetStreamPriorityRange(&amp;least_priority, &amp;greatest_priority));</a>
+<a name="168"><span class="lineNum">     168 </span>            : #ifdef USE_ROCM</a>
+<a name="169"><span class="lineNum">     169 </span>            :     // See Note [HIP stream priorities]</a>
 <a name="170"><span class="lineNum">     170 </span>            :     TORCH_INTERNAL_ASSERT(</a>
-<a name="171"><span class="lineNum">     171 </span>            :         greatest_priority &lt;= -1, &quot;Unexpected CUDA stream priority range&quot;);</a>
-<a name="172"><span class="lineNum">     172 </span>            :     greatest_priority = std::max(</a>
-<a name="173"><span class="lineNum">     173 </span>            :         -c10::cuda::max_compile_time_stream_priorities + 1, greatest_priority);</a>
-<a name="174"><span class="lineNum">     174 </span>            :     return std::make_tuple(least_priority, greatest_priority);</a>
-<a name="175"><span class="lineNum">     175 </span>            :   }</a>
-<a name="176"><span class="lineNum">     176 </span>            : </a>
-<a name="177"><span class="lineNum">     177 </span>            :   // Deleted for now; use CUDAEvent::block instead</a>
-<a name="178"><span class="lineNum">     178 </span>            :   // void synchronize_with(const CUDAEvent&amp; event) const;</a>
-<a name="179"><span class="lineNum">     179 </span>            : </a>
-<a name="180"><span class="lineNum">     180 </span>            :  private:</a>
-<a name="181"><span class="lineNum">     181 </span>            :   Stream stream_;</a>
-<a name="182"><span class="lineNum">     182 </span>            : };</a>
+<a name="171"><span class="lineNum">     171 </span>            :         least_priority == 1, &quot;Unexpected HIP stream priority range&quot;);</a>
+<a name="172"><span class="lineNum">     172 </span>            :     least_priority = 0;</a>
+<a name="173"><span class="lineNum">     173 </span>            : #else</a>
+<a name="174"><span class="lineNum">     174 </span>            :     TORCH_INTERNAL_ASSERT(</a>
+<a name="175"><span class="lineNum">     175 </span>            :         least_priority == 0, &quot;Unexpected CUDA stream priority range&quot;);</a>
+<a name="176"><span class="lineNum">     176 </span>            : #endif</a>
+<a name="177"><span class="lineNum">     177 </span>            :     TORCH_INTERNAL_ASSERT(</a>
+<a name="178"><span class="lineNum">     178 </span>            :         greatest_priority &lt;= -1, &quot;Unexpected CUDA stream priority range&quot;);</a>
+<a name="179"><span class="lineNum">     179 </span>            :     greatest_priority = std::max(</a>
+<a name="180"><span class="lineNum">     180 </span>            :         -c10::cuda::max_compile_time_stream_priorities + 1, greatest_priority);</a>
+<a name="181"><span class="lineNum">     181 </span>            :     return std::make_tuple(least_priority, greatest_priority);</a>
+<a name="182"><span class="lineNum">     182 </span>            :   }</a>
 <a name="183"><span class="lineNum">     183 </span>            : </a>
-<a name="184"><span class="lineNum">     184 </span>            : /**</a>
-<a name="185"><span class="lineNum">     185 </span>            :  * Get a new stream from the CUDA stream pool.  You can think of this</a>
-<a name="186"><span class="lineNum">     186 </span>            :  * as &quot;creating&quot; a new stream, but no such creation actually happens;</a>
-<a name="187"><span class="lineNum">     187 </span>            :  * instead, streams are preallocated from the pool and returned in a</a>
-<a name="188"><span class="lineNum">     188 </span>            :  * round-robin fashion.</a>
-<a name="189"><span class="lineNum">     189 </span>            :  *</a>
-<a name="190"><span class="lineNum">     190 </span>            :  * Set isHighPriority to true to select the highest-priority pool. Otherwise,</a>
-<a name="191"><span class="lineNum">     191 </span>            :  * the default-priority pool (priority 0) is used. You can request a stream</a>
-<a name="192"><span class="lineNum">     192 </span>            :  * for a specific device by setting device (defaulting to the current CUDA</a>
-<a name="193"><span class="lineNum">     193 </span>            :  * device).</a>
-<a name="194"><span class="lineNum">     194 </span>            :  */</a>
-<a name="195"><span class="lineNum">     195 </span>            : C10_CUDA_API CUDAStream</a>
-<a name="196"><span class="lineNum">     196 </span><span class="lineCov">          1 : getStreamFromPool(const bool isHighPriority = false, DeviceIndex device = -1);</span></a>
-<a name="197"><span class="lineNum">     197 </span>            : // no default priority to disambiguate overloads</a>
-<a name="198"><span class="lineNum">     198 </span>            : C10_CUDA_API CUDAStream</a>
-<a name="199"><span class="lineNum">     199 </span><span class="lineNoCov">          0 : getStreamFromPool(const int priority, DeviceIndex device = -1);</span></a>
-<a name="200"><span class="lineNum">     200 </span>            : </a>
-<a name="201"><span class="lineNum">     201 </span>            : /**</a>
-<a name="202"><span class="lineNum">     202 </span>            :  * Get a CUDAStream from a externally allocated one.</a>
-<a name="203"><span class="lineNum">     203 </span>            :  *</a>
-<a name="204"><span class="lineNum">     204 </span>            :  * This is mainly for interoperability with different libraries where we</a>
-<a name="205"><span class="lineNum">     205 </span>            :  * want to operate on a non-torch allocated stream for data exchange or similar</a>
-<a name="206"><span class="lineNum">     206 </span>            :  * purposes</a>
-<a name="207"><span class="lineNum">     207 </span>            :  */</a>
-<a name="208"><span class="lineNum">     208 </span>            : C10_CUDA_API CUDAStream</a>
-<a name="209"><span class="lineNum">     209 </span><span class="lineCov">          1 : getStreamFromExternal(cudaStream_t ext_stream, DeviceIndex device_index);</span></a>
-<a name="210"><span class="lineNum">     210 </span>            : </a>
-<a name="211"><span class="lineNum">     211 </span>            : /**</a>
-<a name="212"><span class="lineNum">     212 </span>            :  * Get the default CUDA stream, for the passed CUDA device, or for the</a>
-<a name="213"><span class="lineNum">     213 </span>            :  * current device if no device index is passed.  The default stream is</a>
-<a name="214"><span class="lineNum">     214 </span>            :  * where most computation occurs when you aren't explicitly using</a>
-<a name="215"><span class="lineNum">     215 </span>            :  * streams.</a>
-<a name="216"><span class="lineNum">     216 </span>            :  */</a>
-<a name="217"><span class="lineNum">     217 </span><span class="lineCov">          1 : C10_CUDA_API CUDAStream getDefaultCUDAStream(DeviceIndex device_index = -1);</span></a>
-<a name="218"><span class="lineNum">     218 </span>            : </a>
-<a name="219"><span class="lineNum">     219 </span>            : /**</a>
-<a name="220"><span class="lineNum">     220 </span>            :  * Get the current CUDA stream, for the passed CUDA device, or for the</a>
-<a name="221"><span class="lineNum">     221 </span>            :  * current device if no device index is passed.  The current CUDA stream</a>
-<a name="222"><span class="lineNum">     222 </span>            :  * will usually be the default CUDA stream for the device, but it may</a>
-<a name="223"><span class="lineNum">     223 </span>            :  * be different if someone called 'setCurrentCUDAStream' or used 'StreamGuard'</a>
-<a name="224"><span class="lineNum">     224 </span>            :  * or 'CUDAStreamGuard'.</a>
-<a name="225"><span class="lineNum">     225 </span>            :  */</a>
-<a name="226"><span class="lineNum">     226 </span><span class="lineCov">          1 : C10_CUDA_API CUDAStream getCurrentCUDAStream(DeviceIndex device_index = -1);</span></a>
-<a name="227"><span class="lineNum">     227 </span>            : </a>
-<a name="228"><span class="lineNum">     228 </span>            : /**</a>
-<a name="229"><span class="lineNum">     229 </span>            :  * Set the current stream on the device of the passed in stream to be</a>
-<a name="230"><span class="lineNum">     230 </span>            :  * the passed in stream.  Yes, you read that right: this function</a>
-<a name="231"><span class="lineNum">     231 </span>            :  * has *nothing* to do with the current device: it toggles the current</a>
-<a name="232"><span class="lineNum">     232 </span>            :  * stream of the device of the passed stream.</a>
-<a name="233"><span class="lineNum">     233 </span>            :  *</a>
-<a name="234"><span class="lineNum">     234 </span>            :  * Confused?  Avoid using this function; prefer using 'CUDAStreamGuard' instead</a>
-<a name="235"><span class="lineNum">     235 </span>            :  * (which will switch both your current device and current stream in the way you</a>
-<a name="236"><span class="lineNum">     236 </span>            :  * expect, and reset it back to its original state afterwards).</a>
-<a name="237"><span class="lineNum">     237 </span>            :  */</a>
-<a name="238"><span class="lineNum">     238 </span><span class="lineCov">          1 : C10_CUDA_API void setCurrentCUDAStream(CUDAStream stream);</span></a>
-<a name="239"><span class="lineNum">     239 </span>            : </a>
-<a name="240"><span class="lineNum">     240 </span><span class="lineNoCov">          0 : C10_CUDA_API std::ostream&amp; operator&lt;&lt;(</span></a>
-<a name="241"><span class="lineNum">     241 </span>            :     std::ostream&amp; stream,</a>
-<a name="242"><span class="lineNum">     242 </span>            :     const CUDAStream&amp; s);</a>
-<a name="243"><span class="lineNum">     243 </span>            : </a>
-<a name="244"><span class="lineNum">     244 </span>            : } // namespace c10::cuda</a>
-<a name="245"><span class="lineNum">     245 </span>            : </a>
-<a name="246"><span class="lineNum">     246 </span>            : // hipify v2 backward compat in external projects</a>
-<a name="247"><span class="lineNum">     247 </span>            : #ifdef USE_ROCM</a>
-<a name="248"><span class="lineNum">     248 </span>            : namespace c10::hip {</a>
-<a name="249"><span class="lineNum">     249 </span>            : using c10::cuda::getStreamFromExternal;</a>
-<a name="250"><span class="lineNum">     250 </span>            : using c10::cuda::getStreamFromPool;</a>
-<a name="251"><span class="lineNum">     251 </span>            : // must use inline wrappers instead of reference aliases due to default args</a>
-<a name="252"><span class="lineNum">     252 </span>            : inline c10::cuda::CUDAStream getDefaultHIPStream(</a>
-<a name="253"><span class="lineNum">     253 </span>            :     DeviceIndex device_index = -1) {</a>
-<a name="254"><span class="lineNum">     254 </span>            :   return c10::cuda::getDefaultCUDAStream(device_index);</a>
-<a name="255"><span class="lineNum">     255 </span>            : }</a>
-<a name="256"><span class="lineNum">     256 </span>            : inline c10::cuda::CUDAStream getCurrentHIPStream(</a>
-<a name="257"><span class="lineNum">     257 </span>            :     DeviceIndex device_index = -1) {</a>
-<a name="258"><span class="lineNum">     258 </span>            :   return c10::cuda::getCurrentCUDAStream(device_index);</a>
-<a name="259"><span class="lineNum">     259 </span>            : }</a>
-<a name="260"><span class="lineNum">     260 </span>            : inline auto&amp; setCurrentHIPStream = c10::cuda::setCurrentCUDAStream;</a>
-<a name="261"><span class="lineNum">     261 </span>            : inline c10::cuda::CUDAStream getStreamFromPoolMasqueradingAsCUDA(</a>
-<a name="262"><span class="lineNum">     262 </span>            :     const bool isHighPriority = false,</a>
-<a name="263"><span class="lineNum">     263 </span>            :     DeviceIndex device = -1) {</a>
-<a name="264"><span class="lineNum">     264 </span>            :   return c10::cuda::getStreamFromPool(isHighPriority, device);</a>
-<a name="265"><span class="lineNum">     265 </span>            : }</a>
-<a name="266"><span class="lineNum">     266 </span>            : inline c10::cuda::CUDAStream getStreamFromPoolMasqueradingAsCUDA(</a>
-<a name="267"><span class="lineNum">     267 </span>            :     const int priority,</a>
-<a name="268"><span class="lineNum">     268 </span>            :     DeviceIndex device = -1) {</a>
-<a name="269"><span class="lineNum">     269 </span>            :   return c10::cuda::getStreamFromPool(priority, device);</a>
-<a name="270"><span class="lineNum">     270 </span>            : }</a>
-<a name="271"><span class="lineNum">     271 </span>            : inline auto&amp; getStreamFromExternalMasqueradingAsCUDA =</a>
-<a name="272"><span class="lineNum">     272 </span>            :     c10::cuda::getStreamFromExternal;</a>
-<a name="273"><span class="lineNum">     273 </span>            : inline c10::cuda::CUDAStream getDefaultHIPStreamMasqueradingAsCUDA(</a>
-<a name="274"><span class="lineNum">     274 </span>            :     DeviceIndex device_index = -1) {</a>
-<a name="275"><span class="lineNum">     275 </span>            :   return c10::cuda::getDefaultCUDAStream(device_index);</a>
-<a name="276"><span class="lineNum">     276 </span>            : }</a>
-<a name="277"><span class="lineNum">     277 </span>            : inline c10::cuda::CUDAStream getCurrentHIPStreamMasqueradingAsCUDA(</a>
-<a name="278"><span class="lineNum">     278 </span>            :     DeviceIndex device_index = -1) {</a>
-<a name="279"><span class="lineNum">     279 </span>            :   return c10::cuda::getCurrentCUDAStream(device_index);</a>
-<a name="280"><span class="lineNum">     280 </span>            : }</a>
-<a name="281"><span class="lineNum">     281 </span>            : inline auto&amp; setCurrentHIPStreamMasqueradingAsCUDA =</a>
-<a name="282"><span class="lineNum">     282 </span>            :     c10::cuda::setCurrentCUDAStream;</a>
-<a name="283"><span class="lineNum">     283 </span>            : } // namespace c10::hip</a>
-<a name="284"><span class="lineNum">     284 </span>            : #endif</a>
-<a name="285"><span class="lineNum">     285 </span>            : </a>
-<a name="286"><span class="lineNum">     286 </span>            : namespace std {</a>
-<a name="287"><span class="lineNum">     287 </span>            : template &lt;&gt;</a>
-<a name="288"><span class="lineNum">     288 </span>            : struct hash&lt;c10::cuda::CUDAStream&gt; {</a>
-<a name="289"><span class="lineNum">     289 </span>            :   size_t operator()(c10::cuda::CUDAStream s) const noexcept {</a>
-<a name="290"><span class="lineNum">     290 </span>            :     return std::hash&lt;c10::Stream&gt;{}(s.unwrap());</a>
-<a name="291"><span class="lineNum">     291 </span>            :   }</a>
-<a name="292"><span class="lineNum">     292 </span>            : };</a>
-<a name="293"><span class="lineNum">     293 </span>            : } // namespace std</a>
+<a name="184"><span class="lineNum">     184 </span>            :   // Deleted for now; use CUDAEvent::block instead</a>
+<a name="185"><span class="lineNum">     185 </span>            :   // void synchronize_with(const CUDAEvent&amp; event) const;</a>
+<a name="186"><span class="lineNum">     186 </span>            : </a>
+<a name="187"><span class="lineNum">     187 </span>            :  private:</a>
+<a name="188"><span class="lineNum">     188 </span>            :   Stream stream_;</a>
+<a name="189"><span class="lineNum">     189 </span>            : };</a>
+<a name="190"><span class="lineNum">     190 </span>            : </a>
+<a name="191"><span class="lineNum">     191 </span>            : /**</a>
+<a name="192"><span class="lineNum">     192 </span>            :  * Get a new stream from the CUDA stream pool.  You can think of this</a>
+<a name="193"><span class="lineNum">     193 </span>            :  * as &quot;creating&quot; a new stream, but no such creation actually happens;</a>
+<a name="194"><span class="lineNum">     194 </span>            :  * instead, streams are preallocated from the pool and returned in a</a>
+<a name="195"><span class="lineNum">     195 </span>            :  * round-robin fashion.</a>
+<a name="196"><span class="lineNum">     196 </span>            :  *</a>
+<a name="197"><span class="lineNum">     197 </span>            :  * Set isHighPriority to true to select the highest-priority pool. Otherwise,</a>
+<a name="198"><span class="lineNum">     198 </span>            :  * the default-priority pool (priority 0) is used. You can request a stream</a>
+<a name="199"><span class="lineNum">     199 </span>            :  * for a specific device by setting device (defaulting to the current CUDA</a>
+<a name="200"><span class="lineNum">     200 </span>            :  * device).</a>
+<a name="201"><span class="lineNum">     201 </span>            :  */</a>
+<a name="202"><span class="lineNum">     202 </span>            : C10_CUDA_API CUDAStream</a>
+<a name="203"><span class="lineNum">     203 </span><span class="lineCov">          1 : getStreamFromPool(const bool isHighPriority = false, DeviceIndex device = -1);</span></a>
+<a name="204"><span class="lineNum">     204 </span>            : // no default priority to disambiguate overloads</a>
+<a name="205"><span class="lineNum">     205 </span>            : C10_CUDA_API CUDAStream</a>
+<a name="206"><span class="lineNum">     206 </span><span class="lineNoCov">          0 : getStreamFromPool(const int priority, DeviceIndex device = -1);</span></a>
+<a name="207"><span class="lineNum">     207 </span>            : </a>
+<a name="208"><span class="lineNum">     208 </span>            : /**</a>
+<a name="209"><span class="lineNum">     209 </span>            :  * Get a CUDAStream from a externally allocated one.</a>
+<a name="210"><span class="lineNum">     210 </span>            :  *</a>
+<a name="211"><span class="lineNum">     211 </span>            :  * This is mainly for interoperability with different libraries where we</a>
+<a name="212"><span class="lineNum">     212 </span>            :  * want to operate on a non-torch allocated stream for data exchange or similar</a>
+<a name="213"><span class="lineNum">     213 </span>            :  * purposes</a>
+<a name="214"><span class="lineNum">     214 </span>            :  */</a>
+<a name="215"><span class="lineNum">     215 </span>            : C10_CUDA_API CUDAStream</a>
+<a name="216"><span class="lineNum">     216 </span><span class="lineCov">          1 : getStreamFromExternal(cudaStream_t ext_stream, DeviceIndex device_index);</span></a>
+<a name="217"><span class="lineNum">     217 </span>            : </a>
+<a name="218"><span class="lineNum">     218 </span>            : /**</a>
+<a name="219"><span class="lineNum">     219 </span>            :  * Get the default CUDA stream, for the passed CUDA device, or for the</a>
+<a name="220"><span class="lineNum">     220 </span>            :  * current device if no device index is passed.  The default stream is</a>
+<a name="221"><span class="lineNum">     221 </span>            :  * where most computation occurs when you aren't explicitly using</a>
+<a name="222"><span class="lineNum">     222 </span>            :  * streams.</a>
+<a name="223"><span class="lineNum">     223 </span>            :  */</a>
+<a name="224"><span class="lineNum">     224 </span><span class="lineCov">          1 : C10_CUDA_API CUDAStream getDefaultCUDAStream(DeviceIndex device_index = -1);</span></a>
+<a name="225"><span class="lineNum">     225 </span>            : </a>
+<a name="226"><span class="lineNum">     226 </span>            : /**</a>
+<a name="227"><span class="lineNum">     227 </span>            :  * Get the current CUDA stream, for the passed CUDA device, or for the</a>
+<a name="228"><span class="lineNum">     228 </span>            :  * current device if no device index is passed.  The current CUDA stream</a>
+<a name="229"><span class="lineNum">     229 </span>            :  * will usually be the default CUDA stream for the device, but it may</a>
+<a name="230"><span class="lineNum">     230 </span>            :  * be different if someone called 'setCurrentCUDAStream' or used 'StreamGuard'</a>
+<a name="231"><span class="lineNum">     231 </span>            :  * or 'CUDAStreamGuard'.</a>
+<a name="232"><span class="lineNum">     232 </span>            :  */</a>
+<a name="233"><span class="lineNum">     233 </span><span class="lineCov">          1 : C10_CUDA_API CUDAStream getCurrentCUDAStream(DeviceIndex device_index = -1);</span></a>
+<a name="234"><span class="lineNum">     234 </span>            : </a>
+<a name="235"><span class="lineNum">     235 </span>            : /**</a>
+<a name="236"><span class="lineNum">     236 </span>            :  * Set the current stream on the device of the passed in stream to be</a>
+<a name="237"><span class="lineNum">     237 </span>            :  * the passed in stream.  Yes, you read that right: this function</a>
+<a name="238"><span class="lineNum">     238 </span>            :  * has *nothing* to do with the current device: it toggles the current</a>
+<a name="239"><span class="lineNum">     239 </span>            :  * stream of the device of the passed stream.</a>
+<a name="240"><span class="lineNum">     240 </span>            :  *</a>
+<a name="241"><span class="lineNum">     241 </span>            :  * Confused?  Avoid using this function; prefer using 'CUDAStreamGuard' instead</a>
+<a name="242"><span class="lineNum">     242 </span>            :  * (which will switch both your current device and current stream in the way you</a>
+<a name="243"><span class="lineNum">     243 </span>            :  * expect, and reset it back to its original state afterwards).</a>
+<a name="244"><span class="lineNum">     244 </span>            :  */</a>
+<a name="245"><span class="lineNum">     245 </span><span class="lineCov">          1 : C10_CUDA_API void setCurrentCUDAStream(CUDAStream stream);</span></a>
+<a name="246"><span class="lineNum">     246 </span>            : </a>
+<a name="247"><span class="lineNum">     247 </span><span class="lineNoCov">          0 : C10_CUDA_API std::ostream&amp; operator&lt;&lt;(</span></a>
+<a name="248"><span class="lineNum">     248 </span>            :     std::ostream&amp; stream,</a>
+<a name="249"><span class="lineNum">     249 </span>            :     const CUDAStream&amp; s);</a>
+<a name="250"><span class="lineNum">     250 </span>            : </a>
+<a name="251"><span class="lineNum">     251 </span>            : } // namespace c10::cuda</a>
+<a name="252"><span class="lineNum">     252 </span>            : </a>
+<a name="253"><span class="lineNum">     253 </span>            : // hipify v2 backward compat in external projects</a>
+<a name="254"><span class="lineNum">     254 </span>            : #ifdef USE_ROCM</a>
+<a name="255"><span class="lineNum">     255 </span>            : namespace c10::hip {</a>
+<a name="256"><span class="lineNum">     256 </span>            : using c10::cuda::getStreamFromExternal;</a>
+<a name="257"><span class="lineNum">     257 </span>            : using c10::cuda::getStreamFromPool;</a>
+<a name="258"><span class="lineNum">     258 </span>            : // must use inline wrappers instead of reference aliases due to default args</a>
+<a name="259"><span class="lineNum">     259 </span>            : inline c10::cuda::CUDAStream getDefaultHIPStream(</a>
+<a name="260"><span class="lineNum">     260 </span>            :     DeviceIndex device_index = -1) {</a>
+<a name="261"><span class="lineNum">     261 </span>            :   return c10::cuda::getDefaultCUDAStream(device_index);</a>
+<a name="262"><span class="lineNum">     262 </span>            : }</a>
+<a name="263"><span class="lineNum">     263 </span>            : inline c10::cuda::CUDAStream getCurrentHIPStream(</a>
+<a name="264"><span class="lineNum">     264 </span>            :     DeviceIndex device_index = -1) {</a>
+<a name="265"><span class="lineNum">     265 </span>            :   return c10::cuda::getCurrentCUDAStream(device_index);</a>
+<a name="266"><span class="lineNum">     266 </span>            : }</a>
+<a name="267"><span class="lineNum">     267 </span>            : inline auto&amp; setCurrentHIPStream = c10::cuda::setCurrentCUDAStream;</a>
+<a name="268"><span class="lineNum">     268 </span>            : inline c10::cuda::CUDAStream getStreamFromPoolMasqueradingAsCUDA(</a>
+<a name="269"><span class="lineNum">     269 </span>            :     const bool isHighPriority = false,</a>
+<a name="270"><span class="lineNum">     270 </span>            :     DeviceIndex device = -1) {</a>
+<a name="271"><span class="lineNum">     271 </span>            :   return c10::cuda::getStreamFromPool(isHighPriority, device);</a>
+<a name="272"><span class="lineNum">     272 </span>            : }</a>
+<a name="273"><span class="lineNum">     273 </span>            : inline c10::cuda::CUDAStream getStreamFromPoolMasqueradingAsCUDA(</a>
+<a name="274"><span class="lineNum">     274 </span>            :     const int priority,</a>
+<a name="275"><span class="lineNum">     275 </span>            :     DeviceIndex device = -1) {</a>
+<a name="276"><span class="lineNum">     276 </span>            :   return c10::cuda::getStreamFromPool(priority, device);</a>
+<a name="277"><span class="lineNum">     277 </span>            : }</a>
+<a name="278"><span class="lineNum">     278 </span>            : inline auto&amp; getStreamFromExternalMasqueradingAsCUDA =</a>
+<a name="279"><span class="lineNum">     279 </span>            :     c10::cuda::getStreamFromExternal;</a>
+<a name="280"><span class="lineNum">     280 </span>            : inline c10::cuda::CUDAStream getDefaultHIPStreamMasqueradingAsCUDA(</a>
+<a name="281"><span class="lineNum">     281 </span>            :     DeviceIndex device_index = -1) {</a>
+<a name="282"><span class="lineNum">     282 </span>            :   return c10::cuda::getDefaultCUDAStream(device_index);</a>
+<a name="283"><span class="lineNum">     283 </span>            : }</a>
+<a name="284"><span class="lineNum">     284 </span>            : inline c10::cuda::CUDAStream getCurrentHIPStreamMasqueradingAsCUDA(</a>
+<a name="285"><span class="lineNum">     285 </span>            :     DeviceIndex device_index = -1) {</a>
+<a name="286"><span class="lineNum">     286 </span>            :   return c10::cuda::getCurrentCUDAStream(device_index);</a>
+<a name="287"><span class="lineNum">     287 </span>            : }</a>
+<a name="288"><span class="lineNum">     288 </span>            : inline auto&amp; setCurrentHIPStreamMasqueradingAsCUDA =</a>
+<a name="289"><span class="lineNum">     289 </span>            :     c10::cuda::setCurrentCUDAStream;</a>
+<a name="290"><span class="lineNum">     290 </span>            : } // namespace c10::hip</a>
+<a name="291"><span class="lineNum">     291 </span>            : #endif</a>
+<a name="292"><span class="lineNum">     292 </span>            : </a>
+<a name="293"><span class="lineNum">     293 </span>            : namespace std {</a>
+<a name="294"><span class="lineNum">     294 </span>            : template &lt;&gt;</a>
+<a name="295"><span class="lineNum">     295 </span>            : struct hash&lt;c10::cuda::CUDAStream&gt; {</a>
+<a name="296"><span class="lineNum">     296 </span>            :   size_t operator()(c10::cuda::CUDAStream s) const noexcept {</a>
+<a name="297"><span class="lineNum">     297 </span>            :     return std::hash&lt;c10::Stream&gt;{}(s.unwrap());</a>
+<a name="298"><span class="lineNum">     298 </span>            :   }</a>
+<a name="299"><span class="lineNum">     299 </span>            : };</a>
+<a name="300"><span class="lineNum">     300 </span>            : } // namespace std</a>
 </pre>
       </td>
     </tr>

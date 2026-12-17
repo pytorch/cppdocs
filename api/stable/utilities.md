@@ -32,7 +32,7 @@ AOTITorchError; check it with STABLE_TORCH_ERROR_CODE_CHECK.
 
 class DeviceGuard
 
-A stable ABI version of [c10::DeviceGuard](../aten/tensor.html#PyTorchclassc10_1_1_device_guard).
+A stable ABI version of [c10::DeviceGuard](../c10/guards.html#PyTorchclassc10_1_1_device_guard).
 
 RAII class that sets the current device to the specified device index on construction and restores the previous device on destruction.
 
@@ -201,6 +201,98 @@ static inline SymInt reclaim(int64_t word)
 Adopts word without incref; the caller gives up its reference.
 
 Use the copy constructor to share another SymInt's reference.
+
+## Gradient Mode
+
+struct GradMode
+
+ABI-stable counterpart to c10::GradMode in c10/core/GradMode.h.
+
+Queries and sets reverse-mode AD on the current thread.
+
+Minimum compatible version: PyTorch 2.9. Build time minimum version: PyTorch 2.17.
+
+Public Static Functions
+
+static inline bool is_enabled()
+
+Returns whether reverse-mode AD is enabled on the current thread.
+
+static inline void set_enabled(bool enabled)
+
+Enables or disables reverse-mode AD on the current thread.
+
+struct AutoGradMode
+
+ABI-stable counterpart to c10::AutoGradMode in c10/core/GradMode.h.
+
+Enables or disables reverse-mode AD for the current scope.
+
+Restores the previous mode on destruction. Destroy guards on the thread that created them, in reverse construction order.
+
+Minimum compatible version: PyTorch 2.9. Build time minimum version: PyTorch 2.17.
+
+Subclassed by torch::stable::NoGradGuard
+
+Public Functions
+
+inline AutoGradMode(bool enabled)
+
+AutoGradMode(const AutoGradMode&) = delete
+
+AutoGradMode(AutoGradMode&&) = delete
+
+AutoGradMode &operator=(const AutoGradMode&) = delete
+
+AutoGradMode &operator=(AutoGradMode&&) = delete
+
+inline ~AutoGradMode()
+
+Public Members
+
+bool prev_mode
+
+struct NoGradGuard : public torch::stable::AutoGradMode
+
+ABI-stable counterpart to c10::NoGradGuard in c10/core/GradMode.h.
+
+Disables reverse-mode AD without affecting forward-mode AD.
+
+Restores the previous mode on destruction. Destroy guards on the thread that created them, in reverse construction order.
+
+Minimum compatible version: PyTorch 2.9. Build time minimum version: PyTorch 2.17.
+
+Public Functions
+
+inline NoGradGuard()
+
+struct AutoFwGradMode
+
+ABI-stable counterpart to c10::AutoFwGradMode in c10/core/GradMode.h.
+
+Enables or disables forward-mode AD for the current scope.
+
+Restores the previous mode on destruction. Destroy guards on the thread that created them, in reverse construction order.
+
+Minimum compatible version: PyTorch 2.17. Build time minimum version: PyTorch 2.17.
+
+Public Functions
+
+inline AutoFwGradMode(bool enabled)
+
+AutoFwGradMode(const AutoFwGradMode&) = delete
+
+AutoFwGradMode(AutoFwGradMode&&) = delete
+
+AutoFwGradMode &operator=(const AutoFwGradMode&) = delete
+
+AutoFwGradMode &operator=(AutoFwGradMode&&) = delete
+
+inline ~AutoFwGradMode()
+
+Public Members
+
+bool prev_mode
 
 ## InferenceMode Class
 
